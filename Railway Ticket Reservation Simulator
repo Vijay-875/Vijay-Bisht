@@ -1,0 +1,87 @@
+TOTAL_SEATS = 5
+seats = [None] * TOTAL_SEATS      # Array of seats
+waitlist = []                     # Queue
+undo_stack = []                   # Stack
+pnr = 1                           
+
+def book():
+    global pnr
+    name = input("Name: ")
+    for i in range(TOTAL_SEATS):
+        if seats[i] is None:
+            seats[i] = (pnr, name)
+            print(f"Booked Seat {i+1}, PNR {pnr}")
+            undo_stack.append(("book", i))
+            pnr += 1
+            return
+    waitlist.append((pnr, name))
+    print(f"No seats. Added to waitlist, PNR {pnr}")
+    undo_stack.append(("wait", pnr))
+    pnr += 1
+
+def cancel():
+    p = int(input("PNR to cancel: "))
+    # check seats
+    for i,s in enumerate(seats):
+        if s and s[0] == p:
+            print("Cancelled", s)
+            seats[i] = None
+            if waitlist:                 # give seat to first in queue
+                w = waitlist.pop(0)
+                seats[i] = w
+                print("Seat given to", w)
+            return
+    # check waitlist
+    for w in waitlist:
+        if w[0] == p:
+            waitlist.remove(w)
+            print("Removed from waitlist", w)
+            return
+    print("PNR not found")
+
+def view():
+    print("\nSeats:")
+    for i,s in enumerate(seats,1):
+        print(f"{i}: {s if s else 'Empty'}")
+    print("Waitlist:", waitlist)
+
+def search():
+    p = int(input("PNR to find: "))
+    for i,s in enumerate(seats,1):
+        if s and s[0] == p:
+            print(f"Found in seat {i}: {s}")
+            return
+    for w in waitlist:
+        if w[0] == p:
+            print("Found in waitlist:", w)
+            return
+    print("Not found")
+
+def undo():
+    if not undo_stack:
+        print("Nothing to undo")
+        return
+    action = undo_stack.pop()
+    kind = action[0]
+    if kind == "book":
+        idx = action[1]
+        print("Undo booking:", seats[idx])
+        seats[idx] = None
+    elif kind == "wait":
+        num = action[1]
+        for w in waitlist:
+            if w[0] == num:
+                waitlist.remove(w)
+                print("Undo waitlist:", w)
+                return
+
+while True:
+    print("\n1.Book  2.Cancel  3.View  4.Search  5.Undo  0.Exit")
+    c = input("Choice: ")
+    if c=="1": book()
+    elif c=="2": cancel()
+    elif c=="3": view()
+    elif c=="4": search()
+    elif c=="5": undo()
+    elif c=="0": break
+    else: print("Invalid")
